@@ -247,3 +247,16 @@ it('draws across configured groups only in the opening round', () => {
   expect(pairs(pairVoteSwissRound({ ...options, firstRoundGroups: groups })))
     .toEqual(pairs(pairVoteSwissRound(options)));
 });
+
+it('僅在首輪把指定選手的整場對戰移到最後，保留先後攻及其餘場序', () => {
+  const event = { ...createEmptyTournament({ rulesVersion: AKASHIKI }), players: players(32) };
+  const options = { random: () => 0.25 };
+  const original = nextSwissRound(event, options).rounds[0];
+  const config = { firstRoundLastPlayerId: original[3].p2.id };
+  const sorted = nextSwissRound({ ...event, qualificationConfig: config }, options);
+  const pairs = matches => matches.map(({ p1, p2 }) => [p1.id, p2.id]);
+  expect(pairs(sorted.rounds[0])).toEqual(pairs([...original.slice(0, 3), ...original.slice(4), original[3]]));
+  const scored = sorted.rounds[0].reduce((state, match) => scoreSwiss(state, 0, match.id, 2), sorted);
+  expect(pairs(nextSwissRound(scored, options).rounds[1]))
+    .toEqual(pairs(nextSwissRound({ ...scored, qualificationConfig: {} }, options).rounds[1]));
+});

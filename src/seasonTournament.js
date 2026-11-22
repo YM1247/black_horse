@@ -131,6 +131,11 @@ export function nextSwissRound(event, { substituteName, random = Math.random } =
   const pair = event.rulesVersion === AKASHIKI ? pairVoteSwissRound : pairSwissRound;
   const matches = pair({ players, rounds: event.rounds, roundNum, assignSides: true, random,
     firstRoundGroups: event.qualificationConfig?.firstRoundGroups });
+  const lastPlayerId = event.qualificationConfig?.firstRoundLastPlayerId;
+  if (event.rulesVersion === AKASHIKI && roundNum === 1 && lastPlayerId) {
+    const index = matches.findIndex(({ p1, p2 }) => p1.id === lastPlayerId || p2.id === lastPlayerId);
+    if (index >= 0) matches.push(...matches.splice(index, 1));
+  }
   const active = players.filter((player) => !player.isWithdrawn && !player.isEliminated);
   if (!matches.length || matches.length * 2 !== active.length || matches.some((match) => match.isMCMatch))
     throw new Error('無法為所有在賽選手建立對戰。');
