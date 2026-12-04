@@ -118,7 +118,11 @@ export default function PublicSeriesPage({ initialCode = '' }) {
 
   const tournaments = useMemo(() => Object.values(tournamentsByCode).filter(Boolean), [tournamentsByCode]);
   const standings = useMemo(() => buildSeriesStandings(series, tournaments), [series, tournaments]);
-  const scoringEvents = (series?.events || []).filter(event => event.rulesVersion !== FINAL);
+  const scoringEvents = (series?.events || [])
+    .filter(event => event.rulesVersion !== FINAL)
+    .map(event => event.eventCode === 'BH2627S1' && event.name === '積分賽第一場'
+      ? { ...event, name: '第一場' }
+      : event);
   const loaded = scoringEvents.filter(e => tournamentsByCode[e.eventCode] && !failedEvents[e.eventCode]).length;
   const partial = loaded < scoringEvents.length;
   const hasRanking = standings.length > 0 && Boolean(series?.events?.some(event => event.rulesVersion !== FINAL && tournamentsByCode[event.eventCode]?.phase === 'finished'));

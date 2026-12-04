@@ -88,6 +88,8 @@ test('黑馬排名顯示雙名，可用任一名稱搜尋並保留原名次與�
   const desktop = screen.getByLabelText('桌面版系列積分排名');
   const input = screen.getByRole('searchbox', { name: '搜尋選手' });
   const row = within(mobile).getByText('六月就要碩士畢業').closest('li');
+  expect(within(row).getByText('第一場')).toBeInTheDocument();
+  expect(within(desktop).getByRole('columnheader', { name: '第一場' })).toBeInTheDocument();
   const unfiltered = row.textContent;
   for (const term of [' 比利 ', '碩士']) {
     fireEvent.change(input, { target: { value: term } });
@@ -98,6 +100,8 @@ test('黑馬排名顯示雙名，可用任一名稱搜尋並保留原名次與�
   }
   fireEvent.change(input, { target: { value: 'nobody' } });
   expect(screen.getByText('找不到符合的選手。')).toBeInTheDocument();
+  openEvents();
+  expect(screen.getByRole('heading', { name: '積分賽第一場' })).toBeInTheDocument();
 });
 
 test('尚未完賽仍先顯示排名公布提示，可前往單場頁', async () => {
