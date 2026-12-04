@@ -205,7 +205,7 @@ export default function PublicTournamentPage({ initialCode = '' }) {
         )}
         </div>
       </div>
-      <PublicBottomNav eventCode={eventCode} eventView={activeView} onEventViewChange={changeView} hasSchedule={hasSchedule} hasRanking={hasRanking} />
+      <PublicBottomNav eventCode={eventCode} activeView={activeView} onViewChange={changeView} hasSchedule={hasSchedule} hasRanking={hasRanking} />
     </main>
   );
 }

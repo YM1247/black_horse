@@ -124,18 +124,11 @@
 .public-ink :is(section[id],h3[id],details[id]) { scroll-margin-top: 18px; }
 .public-ink [role="alert"] { font-weight: 500; }
 /* Series and shared read-only widgets inherit the public palette only here. */
-.public-ink #series-ranking, .public-ink #series-ranking article { background: #2b3132; border-color: #566063; }
-.public-ink #series-ranking { padding: 20px 14px; }
-.public-ink #series-ranking .public-player-search { margin-bottom: 20px; }
 .public-ink #series-events h3 { font-weight: 600; font-size: 1.125rem; }
 .public-ink .public-secondary-link { min-height: 44px; border: 1px solid #738184; border-radius: 0; padding: 9px 14px; background: transparent; color: #d4dede; font-size: .875rem; font-weight: 500; margin-top: 14px; }
 .public-ink .public-secondary-link:hover { background: #343c3d; color: #eeeae3; }
 .public-event-status { font-size: .75rem; font-weight: 400; color: #b7cbd0; padding: 3px 0; white-space: nowrap; }
-.public-ink #series-ranking :is(th,td), .public-ink #series-ranking article .bg-\[\#161920\], .public-ink #series-ranking article .bg-\[\#11151b\] { background: #2b3132; }
-.public-ink #series-ranking th { background: #242728; }
-.public-ink #series-ranking td { border-color: #566063; }
 .public-ink .text-\[\#f1c6a6\], .public-ink .series-event-points.is-counted { color: #e2b8ba; font-weight: 650; }
-.public-ink .series-event-points.is-discarded { color: #b1bfc2; }
 .public-ink .text-slate-500, .public-ink .text-slate-400 { color: #b7cbd0; }
 .public-ink .text-\[\#b6d2d4\] { color: #c0d3d7; }
 .public-ink .font-black { font-weight: 600; }
@@ -153,7 +146,6 @@
   .public-ink .event-board li { grid-template-columns: 26px minmax(0,1fr) auto; }
   .public-ink .event-board .record { grid-column: 2 / -1; }
   .public-match-row { grid-template-columns: minmax(0,1fr) 76px minmax(0,1fr) 64px; }
-  .public-ink #series-ranking { padding: 24px; }
 }
 @media (max-width: 359px) {
   .public-content { padding-inline: 12px; }
@@ -161,6 +153,43 @@
   .public-match-row .public-match-player strong { font-size: .875rem; }
 }
 @media (prefers-reduced-motion: reduce) { .public-ink :is(input,button,a) { transition: none; } }
+
+/* Series standings keep the competition name and total aligned across players. */
+.series-scoring-note { margin: 0 0 12px; color: var(--public-muted); font-size: .8125rem; }
+.series-rank-list > li {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: baseline;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--public-line);
+}
+.series-place, .series-total { font-variant-numeric: tabular-nums; }
+.series-place { font-size: .875rem; color: var(--public-muted); text-align: center; }
+.series-entry-name { color: var(--public-fg); font-size: 1.25rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.series-total { color: #e2b8ba; text-align: right; white-space: nowrap; }
+.series-total span { color: var(--public-muted); font-size: .75rem; margin-right: .35rem; }
+.series-total strong { font-size: 1.125rem; font-weight: 650; }
+.series-entry-details { grid-column: 2 / -1; min-width: 0; }
+.series-common-name { color: #d0dadb; font-size: .9375rem; font-weight: 400; overflow-wrap: anywhere; margin-top: 3px; }
+.series-common-name span { color: var(--public-muted); font-size: .75rem; }
+.series-station-scores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  margin-top: 8px;
+}
+.series-station-scores > div { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; }
+.series-station-scores dt { color: var(--public-muted); font-size: .75rem; overflow-wrap: anywhere; }
+#series-ranking .series-event-points { font-size: .8125rem; color: var(--public-muted); font-weight: 400; }
+#series-ranking .series-event-points.is-counted { color: #d5dddc; font-weight: 600; }
+.series-rank-table { overflow-x: auto; }
+.series-rank-table table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.series-rank-table :is(td, th) { text-align: center; padding: 12px 10px; min-width: 5.5rem; border-bottom: 1px solid var(--public-line); }
+.series-rank-table thead th { color: var(--public-muted); font-size: .8125rem; font-weight: 500; }
+.series-rank-table tr > :nth-child(-n+2) { position: sticky; background: #292d2e; }
+.series-rank-table tr > :first-child { left: 0; width: 3rem; min-width: 3rem; }
+.series-rank-table tr > :nth-child(2) { left: 3rem; text-align: left; min-width: 11rem; max-width: 18rem; }
 
 /* Transparent square frames keep series events within the ink ground. */
 .public-ink .public-series-event {
@@ -208,7 +237,6 @@
 .public-ink :is(.public-search-field, .public-code-form input, .public-search-results button, .public-notice, .public-personal-match, .playoff, .playoff-tree-match) { background: rgb(36 39 40 / .38); border: 1px solid #566063; }
 .public-code-form button, .public-ink .public-primary-link { background: rgb(43 49 50 / .45); border: 1px solid #738184; color: #eeeae3; }
 .public-code-form button:hover, .public-ink .public-primary-link:hover { background: #343c3d; color: #eeeae3; }
-.public-ink #series-ranking, .public-ink #series-ranking article { background: rgb(36 39 40 / .38); }
 .public-match-group { margin-top: 20px; }
 .public-match-group h3 { color: #b7cbd0; font-size: .8125rem; font-weight: 500; padding: 8px 0; border-bottom:1px solid #738184; }
 

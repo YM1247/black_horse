@@ -1,6 +1,7 @@
 import { eventRanking, FINAL, QUALIFIER } from './seasonTournament';
 import { AKASHIKI, AKASHIKI_EVENT } from './tournamentState';
 import { rankPlayers } from './tournament';
+import blackHorseCommonNames from './data/blackHorseCommonNames.json';
 
 export const SIMULATION_SERIES = Object.freeze({
   id: 'simulation-series',
@@ -132,6 +133,9 @@ function seasonStandings(series, tournaments) {
   }
   const rows = [...players.values()];
   for (const row of rows) {
+    if (series.publicCode === BLACK_HORSE.publicCode && Object.hasOwn(blackHorseCommonNames, row.id)) {
+      row.commonName = blackHorseCommonNames[row.id];
+    }
     row.countedEvents = Object.keys(row.eventPoints).sort((a,b) => row.eventPoints[b] - row.eventPoints[a]).slice(0,3);
     row.totalPoints = row.countedEvents.reduce((sum, code) => sum + row.eventPoints[code], 0);
   }

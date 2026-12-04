@@ -10,10 +10,9 @@ test('底部導覽只有純文字，依可用內容顯示目的地', () => {
   expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual(['賽況', '排名', '系列']);
   rerender(<PublicBottomNav hasSchedule hasRanking />);
   expect(screen.queryByRole('link', { name: '系列' })).not.toBeInTheDocument();
-  rerender(<PublicBottomNav series hasEvents />);
-  expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
-  rerender(<PublicBottomNav series hasEvents hasRanking />);
-  expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual(['場次', '排名']);
+  rerender(<PublicBottomNav series seriesCode="BH2627" activeView="ranking" />);
+  expect(screen.getAllByRole('link').map(link => link.textContent)).toEqual(['排名', '單場賽事']);
+  expect(screen.getByRole('link', { name: '單場賽事' })).toHaveAttribute('href', '/?series=BH2627&view=events');
 });
 
 test('底部選單的目前位置隨頁內目的地更新', () => {

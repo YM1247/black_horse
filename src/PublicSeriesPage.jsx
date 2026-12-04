@@ -1,5 +1,5 @@
-import SeriesEventPoints from './SeriesEventPoints';
-import { PublicBrand, PublicBottomNav, PublicPlayerSearch, PublicNotice, publicSeriesName } from './PublicLayout';
+import PublicSeriesRanking from './PublicSeriesRanking';
+import { PublicBrand, PublicBottomNav, PublicNotice, publicSeriesName } from './PublicLayout';
 import { FINAL } from './seasonTournament';
 import React, { useEffect, useMemo, useState } from 'react';
 import { isFirebaseConfigured } from './firebase';
@@ -26,6 +26,12 @@ const formatUpdateTime = (value) => {
   }).format(date);
 };
 
+function readSeriesView() {
+  const view = new URLSearchParams(window.location.search).get('view');
+  if (view === 'events' || view === 'ranking') return view;
+  return window.location.hash === '#series-events' ? 'events' : 'ranking';
+}
+
 export default function PublicSeriesPage({ initialCode = '' }) {
   const normalizedInitialCode = normalizeEventCode(initialCode);
   const [input, setInput] = useState(normalizedInitialCode);
@@ -36,6 +42,7 @@ export default function PublicSeriesPage({ initialCode = '' }) {
   const [status, setStatus] = useState(publicCode ? 'loading' : 'idle');
   const [error, setError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
+  const [activeView, setActiveView] = useState(readSeriesView);
   const [playerQuery, setPlayerQuery] = useState('');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
 
@@ -46,6 +53,7 @@ export default function PublicSeriesPage({ initialCode = '' }) {
     const handleOffline = () => setIsOnline(false);
     const handlePopState = () => {
       const code = normalizeEventCode(new URLSearchParams(window.location.search).get('series') || '');
+      setActiveView(readSeriesView());
       if (code === publicCode) return;
       setSeries(null);
       setTournamentsByCode({});
@@ -65,8 +73,8 @@ export default function PublicSeriesPage({ initialCode = '' }) {
   }, [publicCode]);
 
   useEffect(() => {
-    document.title = series?.name ? `${publicSeriesName(series)}｜系列賽排名` : '黑馬記念｜公開系列賽';
-  }, [series?.name, series?.publicCode]);
+    document.title = series?.name ? `${publicSeriesName(series)}｜${activeView === 'events' ? '單場賽事' : '系列賽排名'}` : '黑馬記念｜公開系列賽';
+  }, [series?.name, series?.publicCode, activeView]);
 
   useEffect(() => {
     setSeries(null);
@@ -110,13 +118,10 @@ export default function PublicSeriesPage({ initialCode = '' }) {
 
   const tournaments = useMemo(() => Object.values(tournamentsByCode).filter(Boolean), [tournamentsByCode]);
   const standings = useMemo(() => buildSeriesStandings(series, tournaments), [series, tournaments]);
-  const visibleStandings = standings.filter(player => player.name.toLocaleLowerCase().includes(playerQuery.trim().toLocaleLowerCase()));
-  const hasEvents = Boolean(series?.events?.length);
   const scoringEvents = (series?.events || []).filter(event => event.rulesVersion !== FINAL);
   const loaded = scoringEvents.filter(e => tournamentsByCode[e.eventCode] && !failedEvents[e.eventCode]).length;
   const partial = loaded < scoringEvents.length;
   const hasRanking = standings.length > 0 && Boolean(series?.events?.some(event => event.rulesVersion !== FINAL && tournamentsByCode[event.eventCode]?.phase === 'finished'));
-  const hasBottomNav = hasEvents && hasRanking;
   const isUsingCache = Boolean(series?.sync?.fromCache || tournaments.some(tournament => tournament.sync?.fromCache));
   const lastUpdatedAt = tournaments.reduce((latest, tournament) => {
     const value = tournament.clientUpdatedAt || '';
@@ -139,10 +144,17 @@ export default function PublicSeriesPage({ initialCode = '' }) {
     setStatus('loading');
     window.history.pushState({}, '', `${window.location.pathname}?series=${code}`);
     setPublicCode(code);
+    setActiveView('ranking');
+  };
+
+  const changeView = (view, href) => {
+    window.history.pushState({}, '', href);
+    setActiveView(view);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   return (
-    <main className={`spectator-page public-ink${hasBottomNav ? '' : ' public-ink--no-nav'}`}>
+    <main className={`spectator-page public-ink${series ? '' : ' public-ink--no-nav'}`}>
       <div className="public-container">
         <PublicBrand title={publicSeriesName(series) || '公開系列賽查詢'} />
         <div className="public-content">
@@ -170,8 +182,8 @@ export default function PublicSeriesPage({ initialCode = '' }) {
             {isOnline && !isUsingCache && !partial && <div className="public-sync" role="status">
               即時更新中{lastUpdatedAt && `・更新 ${formatUpdateTime(lastUpdatedAt)}`}
             </div>}
-            <section id="series-events" className="mb-8">
-              <h2 className="text-2xl font-black text-[#b6d2d4] mb-4">系列場次</h2>
+            {activeView === 'events' ? <section id="series-events" className="mb-8">
+              <h2 className="text-2xl font-black text-[#b6d2d4] mb-4">單場賽事</h2>
               <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {series.events.map(event => {
                   const tournament = tournamentsByCode[event.eventCode];
@@ -193,70 +205,18 @@ export default function PublicSeriesPage({ initialCode = '' }) {
                 })}
                 {series.events.length === 0 && <div className="public-empty">目前沒有公開場次。</div>}
               </div>
-            </section>
-
-            {partial && <p role="status">積分暫列 · 已讀取 {loaded}／{scoringEvents.length} 場積分賽</p>}
-            {hasRanking ? <section id="series-ranking" className="p-3 sm:p-4 md:p-6 rounded-2xl border border-slate-700 bg-[#161920]">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-                <h2 className="text-2xl font-black text-[#f1c6a6]">系列積分排名</h2>
-                <span className="text-xs font-bold text-slate-500">只有公開且已完賽場次計分</span>
-              </div>
-              <PublicPlayerSearch id="series-player-search" value={playerQuery} onChange={setPlayerQuery} />
-              <div className="space-y-3 md:hidden" aria-label="手機版系列積分排名">
-                {visibleStandings.map(standing => (
-                  <article key={standing.id || standing.name} className="rounded-xl border border-slate-800 bg-[#11151b] overflow-hidden">
-                    <div className="flex items-start gap-3 p-4 border-b border-slate-800">
-                      <span className="w-9 h-9 shrink-0 rounded-full bg-cyan-950/60 text-[#b6d2d4] flex items-center justify-center font-black">
-                        {standing.displayRank}
-                      </span>
-                      <h3 className="min-w-0 flex-1 font-black text-white text-lg break-words leading-tight">{standing.name}</h3>
-                      <div className="shrink-0 text-right">
-                        <div className="text-xs font-black tracking-widest text-slate-500">總積分</div>
-                        <div className="text-2xl font-black text-[#f1c6a6]">{standing.totalPoints}</div>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-px bg-slate-800">
-                      {scoringEvents.map((event, eventIndex) => (
-                        <div key={event.id} className={`bg-[#161920] px-3 py-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 ${scoringEvents.length % 2 === 1 && eventIndex === scoringEvents.length - 1 ? 'col-span-2' : ''}`}>
-                          <span className="text-xs font-bold text-slate-400 break-words">{event.name}</span>
-                          <span className="font-black text-slate-200"><SeriesEventPoints standing={standing} eventCode={event.eventCode} /></span>
-                        </div>
-                      ))}
-                    </div>
-                  </article>
-                ))}
-                {visibleStandings.length === 0 && <div className="public-empty">{playerQuery.trim() ? '找不到這位選手，請確認打師名。' : '尚無可計分的完賽結果。'}</div>}
-              </div>
-
-              <div className="hidden md:block overflow-x-auto rounded-lg border border-slate-800" aria-label="桌面版系列積分排名">
-                <table className="w-max min-w-full text-left border-collapse">
-                  <thead className="bg-[#0d0f12] text-xs text-slate-500 uppercase tracking-widest">
-                    <tr>
-                      <th className="p-3 text-center sticky left-0 z-20 bg-[#0d0f12] w-12 min-w-12 max-w-12">排名</th>
-                      <th className="p-3 sticky left-12 z-20 bg-[#0d0f12] w-40 min-w-40 max-w-40 border-r border-slate-700 shadow-[8px_0_12px_rgba(0,0,0,0.35)]">選手</th>
-                      {scoringEvents.map(event => <th key={event.id} className="p-3 text-center min-w-[5.5rem]">{event.name}</th>)}
-                      <th className="p-3 text-center text-[#f1c6a6] min-w-24">總積分</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleStandings.map(standing => (
-                      <tr key={standing.id || standing.name} className="border-t border-slate-800">
-                        <td className="p-3 text-center font-black text-[#b6d2d4] sticky left-0 z-10 bg-[#161920] w-12 min-w-12 max-w-12">{standing.displayRank}</td>
-                        <td title={standing.name} className="p-3 font-black text-white sticky left-12 z-10 bg-[#161920] w-40 min-w-40 max-w-40 overflow-hidden break-words leading-tight border-r border-slate-700 shadow-[8px_0_12px_rgba(0,0,0,0.35)]">{standing.name}</td>
-                        {scoringEvents.map(event => <td key={event.id} className="p-3 text-center font-bold text-slate-300 min-w-[5.5rem]"><SeriesEventPoints standing={standing} eventCode={event.eventCode} /></td>)}
-                        <td className="p-3 text-center text-xl font-black text-[#f1c6a6] min-w-24">{standing.totalPoints}</td>
-                      </tr>
-                    ))}
-                    {visibleStandings.length === 0 && <tr><td colSpan={scoringEvents.length + 3} className="p-10 text-center text-slate-500 font-bold">{playerQuery.trim() ? '找不到這位選手，請確認打師名。' : '尚無可計分的完賽結果。'}</td></tr>}
-                  </tbody>
-                </table>
-              </div>
-            </section> : <p id="series-ranking" className="public-empty">{partial ? '等待場次資料以確認積分排名。' : '積分排名將在首場完賽後公布。'}</p>}
+            </section> : <section id="series-ranking">
+              <h2>系列積分排名</h2>
+              {partial && <p className="public-sync" role="status">積分暫列 · 已讀取 {loaded}／{scoringEvents.length} 場積分賽</p>}
+              {hasRanking
+                ? <PublicSeriesRanking standings={standings} scoringEvents={scoringEvents} query={playerQuery} onQueryChange={setPlayerQuery} />
+                : <p className="public-empty">{partial ? '等待場次資料以確認積分排名。' : '積分排名將在首場完賽後公布。'}</p>}
+            </section>}
           </>
         )}
         </div>
       </div>
-      <PublicBottomNav series hasEvents={hasEvents} hasRanking={hasRanking} />
+      {series && <PublicBottomNav series seriesCode={publicCode} activeView={activeView} onViewChange={changeView} />}
     </main>
   );
 }
