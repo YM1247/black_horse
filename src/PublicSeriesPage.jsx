@@ -207,7 +207,6 @@ export default function PublicSeriesPage({ initialCode = '' }) {
               </div>
             </section> : <section id="series-ranking">
               <h2>系列積分排名</h2>
-              {partial && <p className="public-sync" role="status">積分暫列 · 已讀取 {loaded}／{scoringEvents.length} 場積分賽</p>}
               {hasRanking
                 ? <PublicSeriesRanking standings={standings} scoringEvents={scoringEvents} query={playerQuery} onQueryChange={setPlayerQuery} />
                 : <p className="public-empty">{partial ? '等待場次資料以確認積分排名。' : '積分排名將在首場完賽後公布。'}</p>}

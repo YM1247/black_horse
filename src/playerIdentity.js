@@ -1,4 +1,4 @@
-export function normalizeIdentity(row) {
+export function normalizeIdentity(row, { requireCommonName = false } = {}) {
   const realName = String(row.realName || '')
     .normalize('NFKC')
     .trim();
@@ -8,14 +8,16 @@ export function normalizeIdentity(row) {
     .replace(/^\+8860?/, '0');
   const name = String(row.name || '').trim();
   if (!realName || !name || !/^\+?\d{6,15}$/.test(phone)) throw new Error('請填寫本名、有效電話與打師名。');
-  return { realName, phone, name };
+  const commonName = String(row.commonName || '').trim();
+  if (requireCommonName && !commonName) throw new Error('請填寫常用打師名。');
+  return { realName, phone, name, ...(commonName ? { commonName } : {}) };
 }
 
 export const identityMatches = (profiles, row) =>
   profiles.filter((p) => p.realName === row.realName || p.phone === row.phone);
 export const reviewKey = (profiles) =>
   JSON.stringify(
-    [...profiles].sort((a, b) => a.id.localeCompare(b.id)).map((p) => [p.id, p.realName, p.phone, p.name])
+    [...profiles].sort((a, b) => a.id.localeCompare(b.id)).map((p) => [p.id, p.realName, p.phone, p.name, p.commonName])
   );
 
 export function resolveIdentity(profiles, input, newId, decision) {
@@ -25,12 +27,13 @@ export function resolveIdentity(profiles, input, newId, decision) {
   if (decision && decision.key !== reviewKey(candidates))
     throw new Error('其他管理者已更新選手資料，請重新核對。');
   if (!candidates.length) return { id: newId, ...row };
-  if (exact && exact.name === row.name) return exact;
+  if (exact && exact.name === row.name) return { ...exact, ...row };
   if (decision?.key !== reviewKey(candidates)) throw new Error('核對資料有差異，請確認選手身分。');
   if (!decision.id && exact) throw new Error('相同本名及電話已建立選手。');
   if (decision.id && (!candidates.some((p) => p.id === decision.id) || (exact && decision.id !== exact.id)))
     throw new Error('請選擇符合的既有選手。');
-  return { id: decision.id || newId, ...row, name: decision.name?.trim() || row.name };
+  const previous = candidates.find(profile => profile.id === decision.id);
+  return { ...previous, id: decision.id || newId, ...row, name: decision.name?.trim() || row.name };
 }
 
 export function normalizeEntryName(value) {
@@ -39,7 +42,7 @@ export function normalizeEntryName(value) {
   return name;
 }
 
-export function readIdentityCsv(text, { includeLine = false, nameOnly = false } = {}) {
+export function readIdentityCsv(text, { includeLine = false, nameOnly = false, requireCommonName = false } = {}) {
   const rows = [];
   let line = 1, startLine = 1;
   const rowLines = [];
@@ -73,12 +76,23 @@ export function readIdentityCsv(text, { includeLine = false, nameOnly = false } 
   rowLines.push(startLine);
   rowLines.shift();
   const headers = rows.shift().map((s) => s.trim());
-  const columns = (nameOnly ? ['打師名'] : ['本名', '電話號碼', '打師名']).map((key) => headers.indexOf(key));
-  if (columns.includes(-1)) throw new Error(nameOnly ? 'CSV 表頭須包含打師名。' : 'CSV 表頭須包含本名、電話號碼、打師名。');
+  const labels = nameOnly ? ['打師名'] : ['本名', '電話號碼', requireCommonName ? '比賽名' : '打師名'];
+  if (requireCommonName) labels.push('常用打師名');
+  const aliases = {
+    比賽名: ['比賽名', '打師名', '比賽名（含符號八個字以內）'],
+    常用打師名: ['常用打師名', '「常用」打師名']
+  };
+  const columns = labels.map(label => {
+    const candidates = aliases[label] || [label];
+    return candidates.map(header => headers.indexOf(header)).find(index => index >= 0);
+  });
+  if (columns.includes(undefined)) throw new Error(`CSV 表頭須包含${labels.join('、')}。`);
   return rows.flatMap((r, index) => {
     if (!r.some(s => s.trim())) return [];
     try {
-      const identity = nameOnly ? { name: normalizeEntryName(r[columns[0]]) } : normalizeIdentity({ realName: r[columns[0]], phone: r[columns[1]], name: r[columns[2]] });
+      const identity = nameOnly ? { name: normalizeEntryName(r[columns[0]]) } : normalizeIdentity({
+        realName: r[columns[0]], phone: r[columns[1]], name: r[columns[2]], commonName: r[columns[3]]
+      }, { requireCommonName });
       return [includeLine ? { ...identity, csvLine: rowLines[index] } : identity];
     } catch (error) {
       throw new Error(`CSV 第 ${rowLines[index]} 列：${error.message}`);

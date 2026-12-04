@@ -12,7 +12,7 @@ vi.mock('./services/playerDirectory', () => ({
     callback([{ id: 'stable', name: '舊打師名', realName: '私人本名', phone: '0912345678' }]);
     return () => {};
   },
-  saveIdentity: vi.fn(async (row) => ({ id: 'stable', name: row.name }))
+  saveIdentity: vi.fn(async (row) => ({ id: 'stable', name: row.name, ...(row.commonName && { commonName: row.commonName }) }))
 }));
 vi.mock('./services/tournamentRepository', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -22,7 +22,7 @@ vi.mock('./services/tournamentRepository', async (importOriginal) => ({
 test('在後台核對改名後，以原編號報名並開始第一輪，公開寫入沒有本名電話', async () => {
   const event = {
     ...createEmptyTournament({ rulesVersion: QUALIFIER }),
-    id: 'TEST26',
+    id: 'BH2627S2', seriesId: 'black-horse-26-27',
     revision: 0,
     isPublic: true,
     name: '積分賽',
@@ -31,7 +31,9 @@ test('在後台核對改名後，以原編號報名並開始第一輪，公開�
   render(<SeasonAdmin tournament={event} tournaments={[]} online versions={[]} />);
   fireEvent.change(screen.getByLabelText('本名'), { target: { value: '私人本名' } });
   fireEvent.change(screen.getByLabelText('電話號碼'), { target: { value: '0912345678' } });
-  fireEvent.change(screen.getByLabelText('打師名'), { target: { value: '新打師名' } });
+  fireEvent.change(screen.getByLabelText('比賽名'), { target: { value: '新打師名' } });
+  expect(screen.getByLabelText('常用打師名')).toBeRequired();
+  fireEvent.change(screen.getByLabelText('常用打師名'), { target: { value: '平常的藝名' } });
   fireEvent.click(screen.getByRole('button', { name: '登錄選手' }));
   expect(await screen.findByRole('heading', { name: '請核對選手身分' })).toBeInTheDocument();
   expect(saveCloudTournament).not.toHaveBeenCalled();
@@ -44,6 +46,7 @@ test('在後台核對改名後，以原編號報名並開始第一輪，公開�
   const [, state, , revision] = saveCloudTournament.mock.calls[1];
   expect(revision).toBe(1);
   expect(state.rounds[0][0]).toMatchObject({ attackOrder: true });
+  expect(state.players[1]).toMatchObject({ name: '新打師名', commonName: '平常的藝名' });
   expect(state.players.map((p) => p.id)).toEqual(['other', 'stable']);
   expect(JSON.stringify(saveCloudTournament.mock.calls)).not.toMatch(/私人本名|0912345678/);
   expect(await screen.findByRole('heading', { name: '瑞士制樹狀圖與記分' })).toBeInTheDocument();

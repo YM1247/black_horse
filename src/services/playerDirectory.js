@@ -92,5 +92,5 @@ export async function saveIdentity(input, decision) {
     return profile;
   });
   listeners.forEach((publish) => publish(player));
-  return { id: player.id, name: player.name };
+  return { id: player.id, name: player.name, ...(row.commonName ? { commonName: row.commonName } : {}) };
 }

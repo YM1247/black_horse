@@ -13,7 +13,9 @@ export const isSeasonEvent = (event) => [QUALIFIER, FINAL, AKASHIKI].includes(ev
 export const hasPlayoff = (event) => [FINAL, AKASHIKI].includes(event?.rulesVersion);
 export const playerLimit = (event) => event?.rulesVersion === AKASHIKI ? 32 : 48;
 
-export const publicPlayer = ({ id, name }) => ({ id, name, wins: 0, losses: 0, votes: 0 });
+export const publicPlayer = ({ id, name, commonName }) => ({
+  id, name, ...(commonName ? { commonName } : {}), wins: 0, losses: 0, votes: 0
+});
 export const organizer = (name = '主辦', id = 'organizer') => ({
   ...publicPlayer({ id, name }),
   isOrganizer: true

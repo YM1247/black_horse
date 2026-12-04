@@ -28,6 +28,7 @@ const inferJudgeCount = (rounds, fallback = DEFAULT_JUDGE_COUNT) => {
 export const normalizePlayer = (player = {}) => ({
   id: player.id || createId(),
   name: String(player.name || '').trim(),
+  ...(typeof player.commonName === 'string' && player.commonName.trim() ? { commonName: player.commonName.trim() } : {}),
   wins: Number(player.wins) || 0,
   votes: Number(player.votes) || 0,
   losses: Number(player.losses) || 0,

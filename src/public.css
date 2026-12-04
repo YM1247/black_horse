@@ -155,7 +155,6 @@
 @media (prefers-reduced-motion: reduce) { .public-ink :is(input,button,a) { transition: none; } }
 
 /* Series standings keep the competition name and total aligned across players. */
-.series-scoring-note { margin: 0 0 12px; color: var(--public-muted); font-size: .8125rem; }
 .series-rank-list > li {
   display: grid;
   grid-template-columns: 2ch minmax(0, 1fr) auto;
@@ -172,7 +171,6 @@
 .series-total strong { font-size: 1.125rem; font-weight: 650; }
 .series-entry-details { grid-column: 2 / -1; min-width: 0; }
 .series-common-name { color: #d0dadb; font-size: .9375rem; font-weight: 400; overflow-wrap: anywhere; margin-top: 3px; }
-.series-common-name span { color: var(--public-muted); font-size: .75rem; }
 .series-station-scores {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

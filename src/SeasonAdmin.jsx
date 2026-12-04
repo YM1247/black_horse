@@ -11,7 +11,7 @@ import {
   withdrawPlayer
 } from './seasonTournament';
 import { AKASHIKI, clearTournamentContents } from './tournamentState';
-import { buildSeriesStandings } from './series';
+import { BLACK_HORSE, buildSeriesStandings } from './series';
 import {
   displacedGames,
   forfeitPlayoff,
@@ -135,6 +135,7 @@ export default function SeasonAdmin({
   if (tournament.revision >= latest.current.revision) latest.current = tournament;
 
   const event = confirmed.revision > tournament.revision ? confirmed : tournament;
+  const requireCommonName = event.seriesId === BLACK_HORSE.id;
   const isFinal = event.rulesVersion === FINAL;
   const isAkashiki = event.rulesVersion === AKASHIKI;
   const knockout = hasPlayoff(event);
@@ -431,6 +432,7 @@ export default function SeasonAdmin({
                       </button>
                       {newPlayerSlot === i && (
                         <IdentityRegistration
+                          requireCommonName={requireCommonName}
                           singleEntry
                           onBusyChange={setRegistering}
                           profiles={profiles}
@@ -446,6 +448,7 @@ export default function SeasonAdmin({
                 <details>
                   <summary>其他選手登錄與 CSV 匯入</summary>
                   <IdentityRegistration
+                    requireCommonName={requireCommonName}
                     onBusyChange={setRegistering}
                     profiles={profiles}
                     onPlayer={async () => {}}
@@ -482,6 +485,7 @@ export default function SeasonAdmin({
             ) : (
               <div className="registration-layout">
                 <IdentityRegistration
+                  requireCommonName={requireCommonName}
                   nameOnly={isAkashiki}
                   onBusyChange={setRegistering}
                   profiles={profiles}

@@ -86,14 +86,15 @@ test('黑馬排名顯示雙名，可用任一名稱搜尋並保留原名次與�
   render(<PublicSeriesPage initialCode="BH2627" />);
   const mobile = await screen.findByLabelText('手機版系列積分排名');
   const desktop = screen.getByLabelText('桌面版系列積分排名');
-  const input = screen.getByRole('searchbox', { name: '搜尋比賽名或常用打師名' });
+  const input = screen.getByRole('searchbox', { name: '搜尋選手' });
   const row = within(mobile).getByText('六月就要碩士畢業').closest('li');
   const unfiltered = row.textContent;
   for (const term of [' 比利 ', '碩士']) {
     fireEvent.change(input, { target: { value: term } });
     expect(within(mobile).getAllByRole('listitem')).toHaveLength(1);
     expect(row.textContent).toBe(unfiltered);
-    expect(within(desktop).getByRole('rowheader')).toHaveTextContent('常用打師名 比利');
+    expect(within(desktop).getByText('比利')).toBeInTheDocument();
+    expect(row).not.toHaveTextContent('常用打師名');
   }
   fireEvent.change(input, { target: { value: 'nobody' } });
   expect(screen.getByText('找不到符合的選手。')).toBeInTheDocument();
@@ -142,14 +143,15 @@ test('系列 metadata 與名稱更新保留場次資料及訂閱，新增場次�
   expect(subscribeTournament).toHaveBeenCalledWith('NEW123', expect.any(Function), expect.any(Function));
 });
 
-test('場次尚未到齊或訂閱失敗時標示暫列與個別狀態', async () => {
+test('排名省略積分提示，場次讀取失敗仍可查看個別狀態', async () => {
   let rejectStation;
   subscribeTournament.mockImplementationOnce((_code, _onData, onError) => {
     rejectStation = onError;
     return () => {};
   });
   render(<PublicSeriesPage initialCode="SIM2026" />);
-  expect(await screen.findByText('積分暫列 · 已讀取 2／3 場積分賽')).toBeInTheDocument();
+  expect(await screen.findByText('等待場次資料以確認積分排名。')).toBeInTheDocument();
+  expect(screen.queryByText(/積分暫列|只有公開且已完賽場次計分/)).not.toBeInTheDocument();
   act(() => rejectStation({ code: 'unavailable' }));
   openEvents();
   expect(screen.getByText('讀取失敗')).toBeInTheDocument();

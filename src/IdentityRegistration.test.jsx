@@ -46,3 +46,15 @@ test('遇到待核對身分時先提交之前的選手，確認後才繼續', as
   await waitFor(() => expect(onPlayers).toHaveBeenCalledTimes(2));
   expect(onPlayers.mock.calls[1][0].map(player => player.id)).toEqual(['本名1', '本名2']);
 });
+
+test('黑馬 CSV 經報名流程將比賽名與常用打師名一併送出', async () => {
+  const onPlayers = vi.fn(async () => []);
+  saveIdentity.mockImplementationOnce(async row => ({ id: 'csv-player', name: row.name, commonName: row.commonName }));
+  render(<IdentityRegistration requireCommonName profiles={[]} onPlayers={onPlayers} />);
+  fireEvent.change(screen.getByLabelText('匯入 CSV（本名、電話號碼、比賽名、常用打師名）'), {
+    target: { files: [{ text: async () => '常用打師名,打師名,本名,電話號碼\n小馬,墨色疾走,甲,0912345678' }] }
+  });
+  await waitFor(() => expect(onPlayers).toHaveBeenCalledWith([
+    { id: 'csv-player', name: '墨色疾走', commonName: '小馬' }
+  ]));
+});

@@ -8,7 +8,7 @@ vi.mock('firebase/firestore/lite', () => ({
   getFirestore: () => ({}), connectFirestoreEmulator: vi.fn(), getDocs: vi.fn(),
   runTransaction: vi.fn()
 }));
-const row = { realName: '新本名', phone: '0912345678', name: '新打師名' };
+const row = { realName: '新本名', phone: '0912345678', name: '新打師名', commonName: '常用藝名' };
 
 test('儲存選手以記憶體更新訂閱，初次查詢晚到也不覆蓋剛儲存的資料', async () => {
   let completeRead;
@@ -21,7 +21,7 @@ test('儲存選手以記憶體更新訂閱，初次查詢晚到也不覆蓋剛�
   window.dispatchEvent(new Event('focus'));
   const player = await saveIdentity(row);
   expect(getDocs).toHaveBeenCalledTimes(1);
-  expect(player).toEqual({ id: expect.any(String), name: row.name });
+  expect(player).toEqual({ id: expect.any(String), name: row.name, commonName: row.commonName });
   expect(player).not.toHaveProperty('phone');
   expect(callback).toHaveBeenLastCalledWith([{ ...row, id: player.id }]);
   completeRead({ docs: [{ id: 'old', data: () => ({ id: 'old', name: '舊選手' }) }] });

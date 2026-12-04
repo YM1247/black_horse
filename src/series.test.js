@@ -93,3 +93,18 @@ test('黑馬四站以編號採計三站，更正即重算，最終戰不納入',
   expect(standing().totalPoints).toBe(255);
   expect(standing().countedEvents).not.toContain(stations[2].eventCode);
 });
+
+test('後續黑馬報名以同一編號更新常用打師名，涵蓋新選手並優先於第一站對照', () => {
+  const stations = BLACK_HORSE.events;
+  const id = '5fe98947-a005-4011-832a-f3c64a2bb845';
+  const rows = buildSeriesStandings(BLACK_HORSE, [
+    tournament(stations[0].eventCode, 'finished', [{ id, name: '舊比賽名' }]),
+    tournament(stations[1].eventCode, 'registration', [
+      { id, name: '新比賽名', commonName: '新常用名' },
+      { id: 'new', name: '新參賽選手', commonName: '常用乙' }
+    ])
+  ]);
+  expect(rows).toHaveLength(2);
+  expect(rows.find(p => p.id === id)).toMatchObject({ name: '新比賽名', commonName: '新常用名' });
+  expect(rows.find(p => p.id === 'new').commonName).toBe('常用乙');
+});

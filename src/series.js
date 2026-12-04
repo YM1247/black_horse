@@ -126,6 +126,7 @@ function seasonStandings(series, tournaments) {
     for (const player of eventRanking(tournament).filter(p => !p.isOrganizer)) {
       const row = players.get(player.id) || { id: player.id, name: player.name, eventPoints: {}, participatedEvents: 0 };
       row.name = player.name;
+      if (player.commonName) row.commonName = player.commonName;
       row.participatedEvents++;
       if (tournament.phase === 'finished') row.eventPoints[event.eventCode] = player.rankingPoints;
       players.set(player.id, row);
@@ -133,7 +134,7 @@ function seasonStandings(series, tournaments) {
   }
   const rows = [...players.values()];
   for (const row of rows) {
-    if (series.publicCode === BLACK_HORSE.publicCode && Object.hasOwn(blackHorseCommonNames, row.id)) {
+    if (!row.commonName && series.publicCode === BLACK_HORSE.publicCode && Object.hasOwn(blackHorseCommonNames, row.id)) {
       row.commonName = blackHorseCommonNames[row.id];
     }
     row.countedEvents = Object.keys(row.eventPoints).sort((a,b) => row.eventPoints[b] - row.eventPoints[a]).slice(0,3);

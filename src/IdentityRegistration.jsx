@@ -3,8 +3,8 @@ import { identityMatches, normalizeIdentity, normalizeEntryName, readIdentityCsv
 import { createId } from './tournamentState';
 import { saveIdentity } from './services/playerDirectory';
 
-const blank = { realName: '', phone: '', name: '' };
-export default function IdentityRegistration({ profiles, onPlayer, onPlayers, remaining = 48, onBusyChange, singleEntry = false, nameOnly = false }) {
+const blank = { realName: '', phone: '', name: '', commonName: '' };
+export default function IdentityRegistration({ profiles, onPlayer, onPlayers, remaining = 48, onBusyChange, singleEntry = false, nameOnly = false, requireCommonName = false }) {
   const [form, setForm] = useState(blank);
   const [nameList, setNameList] = useState('');
   const [queue, setQueue] = useState([]);
@@ -51,7 +51,7 @@ export default function IdentityRegistration({ profiles, onPlayer, onPlayers, re
           if (batch.length >= (onPlayers ? 8 : 1)) await flush();
           continue;
         }
-        const row = normalizeIdentity(processingRow);
+        const row = normalizeIdentity(processingRow, { requireCommonName });
         const matches = identityMatches(known, row);
         const exact = matches.find(
           (p) => p.realName === row.realName && p.phone === row.phone && p.name === row.name
@@ -102,7 +102,8 @@ export default function IdentityRegistration({ profiles, onPlayer, onPlayers, re
           {(nameOnly ? [['name', '打師名']] : [
             ['realName', '本名'],
             ['phone', '電話號碼'],
-            ['name', '打師名']
+            ['name', requireCommonName ? '比賽名' : '打師名'],
+            ...(requireCommonName ? [['commonName', '常用打師名']] : [])
           ]).map(([key, label]) => (
             <label key={key}>
               {label}
@@ -144,7 +145,7 @@ export default function IdentityRegistration({ profiles, onPlayer, onPlayers, re
         </button>
       </form>}
       {!singleEntry && <label>
-        {nameOnly ? '匯入 CSV（打師名）' : '匯入 CSV（本名、電話號碼、打師名）'}
+        {nameOnly ? '匯入 CSV（打師名）' : requireCommonName ? '匯入 CSV（本名、電話號碼、比賽名、常用打師名）' : '匯入 CSV（本名、電話號碼、打師名）'}
         <input
           type="file"
           accept=".csv"
@@ -156,7 +157,7 @@ export default function IdentityRegistration({ profiles, onPlayer, onPlayers, re
             try {
               setAddedCount(0);
               setSkipped([]);
-              await process(readIdentityCsv(await file.text(), { includeLine: true, nameOnly }));
+              await process(readIdentityCsv(await file.text(), { includeLine: true, nameOnly, requireCommonName }));
             } catch (err) {
               setError(err.message);
             }
@@ -173,7 +174,7 @@ export default function IdentityRegistration({ profiles, onPlayer, onPlayers, re
             本次報名：{queue[0].realName} · {queue[0].phone} · {queue[0].name}
           </p>
           <label>
-            確認後的打師名
+            {requireCommonName ? '確認後的比賽名' : '確認後的打師名'}
             <input value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           {review.map((p) => (
